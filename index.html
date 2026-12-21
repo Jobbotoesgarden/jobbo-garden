@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobbo's Garden · Garden Gamer Levels</title>
+<meta name="description" content="Live Garden Gamer level leaderboard for Jobbo's Twitch community.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/700.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='8' fill='%23ffd166'/%3E%3Cg fill='%23ff7eb6'%3E%3Cellipse cx='20' cy='8' rx='6' ry='8'/%3E%3Cellipse cx='20' cy='32' rx='6' ry='8'/%3E%3Cellipse cx='8' cy='20' rx='8' ry='6'/%3E%3Cellipse cx='32' cy='20' rx='8' ry='6'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='6' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#060b14; --panel:rgba(12,20,32,.82); --panel2:rgba(20,32,48,.75);
+    --line:rgba(143,179,201,.16); --glow:#3fe3ff; --glow2:#2a8cff;
+    --leaf:#5fd38a; --leaf-dark:#2f8f57; --gold:#ffd166; --pink:#ff7eb6; --peach:#ffab76; --lilac:#c79bff;
+    --text:#eaf6ff; --muted:#8fb3c9; --red:#ff4d6d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Fredoka","Segoe UI",system-ui,sans-serif;font-weight:500;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(1200px 600px at 50% -10%,rgba(63,227,255,.13),transparent 60%),
+      radial-gradient(900px 500px at 10% 110%,rgba(95,211,138,.16),transparent 60%),
+      radial-gradient(900px 500px at 95% 100%,rgba(255,126,182,.10),transparent 60%),
+      var(--bg)}
+  .vines{position:fixed;top:0;bottom:0;width:90px;z-index:-1;opacity:.55;pointer-events:none}
+  .vines.l{left:0} .vines.r{right:0;transform:scaleX(-1)}
+  @media (max-width:900px){.vines{display:none}}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 70px}
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-family:"Rajdhani",sans-serif;font-weight:700;
+    letter-spacing:4px;font-size:15px;color:var(--leaf);text-transform:uppercase}
+  .brand svg{width:34px;height:34px}
+  .right{display:flex;align-items:center;gap:10px}
+  .status{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-family:"Rajdhani",sans-serif;
+    font-weight:700;letter-spacing:1.5px;font-size:14px;border:1px solid var(--line);background:var(--panel)}
+  .status .dot{width:9px;height:9px;border-radius:50%;background:#59677a}
+  .status.live{border-color:rgba(255,77,109,.6);color:#ffd9e0}
+  .status.live .dot{background:var(--red);box-shadow:0 0 0 0 rgba(255,77,109,.7);animation:ping 1.6s infinite}
+  @keyframes ping{70%{box-shadow:0 0 0 10px rgba(255,77,109,0)}100%{box-shadow:0 0 0 0 rgba(255,77,109,0)}}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;text-decoration:none;
+    color:#fff;font-weight:600;font-size:15px;background:linear-gradient(135deg,#7c4dff,#9147ff);
+    box-shadow:0 0 18px rgba(145,71,255,.35);transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn svg{width:18px;height:18px}
+
+  .hero{text-align:center;margin:42px 0 30px}
+  h1{font-size:clamp(38px,7vw,64px);font-weight:600;line-height:1.02;
+    background:linear-gradient(180deg,#ffffff 20%,#bff3ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(63,227,255,.35))}
+  h1 span{background:linear-gradient(90deg,var(--leaf),#b7f5c9);-webkit-background-clip:text;background-clip:text}
+  .sub{margin-top:12px;color:var(--muted);font-size:17px}
+  .sub b{color:var(--text);font-weight:600}
+  .vine-rule{display:block;width:min(560px,90%);height:30px;margin:18px auto 0}
+
+  /* podium */
+  .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;align-items:end;margin:26px 0 34px}
+  .pod{position:relative;text-align:center;padding:62px 14px 20px;border-radius:22px;background:var(--panel);
+    border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  .pod.p1{padding-top:78px;border-color:rgba(255,209,102,.6);box-shadow:0 0 30px rgba(255,209,102,.18),0 10px 40px rgba(0,0,0,.35)}
+  .pod.p2{border-color:rgba(255,126,182,.45)} .pod.p3{border-color:rgba(255,171,118,.45)}
+  .pod .crown{position:absolute;left:50%;top:-36px;transform:translateX(-50%);width:70px;height:70px}
+  .pod.p1 .crown{width:86px;height:86px;top:-46px}
+  .pod .crown svg{width:100%;height:100%;animation:sway 3.6s ease-in-out infinite;transform-origin:50% 100%}
+  @keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+  .pod .av{width:84px;height:84px;margin:0 auto 10px}
+  .pod.p1 .av{width:104px;height:104px}
+  .pod .nm{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pod .lv{font-family:"Rajdhani",sans-serif;font-weight:700;font-size:16px;color:var(--glow);margin-top:4px;letter-spacing:1px}
+  .pod .lv b{font-size:24px;color:#fff}
+  .pod .tt{font-size:14px;color:var(--leaf);margin-top:2px}
+  .pod.p1 .tt{color:var(--gold)}
+  .pod .place{position:absolute;top:14px;left:14px;font-family:"Rajdhani",sans-serif;font-weight:700;font-size:15px;
+    padding:2px 10px;border-radius:999px;color:#22142a}
+  .p1 .place{background:var(--gold)} .p2 .place{background:var(--pink)} .p3 .place{background:var(--peach)}
+  .pod.empty{opacity:.4}
+
+  .av{border-radius:50%;background:#1b2a3a center/cover no-repeat;border:3px solid var(--leaf);
+    display:flex;align-items:center;justify-content:center;color:var(--leaf);font-size:22px;flex:none;
+    box-shadow:0 0 14px rgba(95,211,138,.35)}
+  .p1 .av{border-color:var(--gold);box-shadow:0 0 22px rgba(255,209,102,.55)}
+  .p2 .av{border-color:var(--pink)} .p3 .av{border-color:var(--peach)}
+
+  /* list */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;
+    box-shadow:0 10px 40px rgba(0,0,0,.3);backdrop-filter:blur(6px)}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  h2{font-size:24px;font-weight:600;display:flex;align-items:center;gap:10px}
+  h2 svg{width:28px;height:28px}
+  .search{flex:0 1 280px;position:relative}
+  .search input{width:100%;padding:10px 14px 10px 38px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(6,11,20,.7);color:var(--text);font:inherit;font-size:15px;outline:none}
+  .search input:focus{border-color:rgba(63,227,255,.6);box-shadow:0 0 0 3px rgba(63,227,255,.12)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;opacity:.6}
+
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .row{display:grid;grid-template-columns:46px 46px 1fr auto;align-items:center;gap:14px;padding:10px 14px;
+    border-radius:14px;background:var(--panel2);border:1px solid transparent;transition:border-color .2s,transform .2s}
+  .row:hover{border-color:rgba(63,227,255,.35);transform:translateX(3px)}
+  .row .rk{font-family:"Rajdhani",sans-serif;font-weight:700;font-size:20px;color:var(--muted);text-align:center}
+  .row .av{width:44px;height:44px;border-width:2px;font-size:18px}
+  .row .who{min-width:0}
+  .row .nm{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .tt{font-size:13px;color:var(--leaf)}
+  .lvpill{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:999px;
+    background:rgba(63,227,255,.08);border:1px solid rgba(63,227,255,.3)}
+  .lvpill svg{width:28px;height:28px}
+  .lvpill span{font-family:"Rajdhani",sans-serif;font-weight:700;font-size:15px;color:var(--glow);letter-spacing:1px}
+  .lvpill b{font-size:20px;color:#fff}
+  .empty-msg{padding:30px;text-align:center;color:var(--muted)}
+
+  /* level guide */
+  .guide{margin-top:34px}
+  .guide .intro{color:var(--muted);margin:6px 0 16px}
+  .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .lvl-card{padding:14px 14px 12px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);position:relative}
+  .lvl-card .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .lvl-card .top svg{width:38px;height:38px;flex:none}
+  .lvl-card .n{font-family:"Rajdhani",sans-serif;font-weight:700;font-size:13px;letter-spacing:2px;color:var(--muted)}
+  .lvl-card .t{font-size:18px;font-weight:600;line-height:1.1}
+  .lvl-card .c{font-family:"Rajdhani",sans-serif;font-weight:700;font-size:15px;color:var(--gold);margin-top:2px}
+  .lvl-card ul{list-style:none;display:flex;flex-direction:column;gap:4px}
+  .lvl-card li{font-size:14px;color:#cfe6f3;padding-left:16px;position:relative;line-height:1.3}
+  .lvl-card li::before{content:"";position:absolute;left:2px;top:6px;width:7px;height:7px;border-radius:50% 0 50% 0;background:var(--leaf)}
+  .lvl-card.top-tier{border-color:rgba(255,209,102,.45)}
+
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
+  footer a{color:var(--glow);text-decoration:none}
+
+  /* closed gate */
+  #gate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(800px 500px at 50% 40%,rgba(63,227,255,.08),transparent 70%),rgba(6,11,20,.94)}
+  #gate.on{display:flex}
+  .gate-card{text-align:center;max-width:460px}
+  #gateArt{width:min(300px,78vw);height:auto}
+  .gate-card h2{justify-content:center;font-size:32px;margin-top:8px}
+  .gate-card p{color:var(--muted);margin:10px 0 22px;font-size:17px;line-height:1.45}
+  .gate-card .tiny{font-size:13px;margin-top:16px;color:#5f7b8e}
+
+  .petal{position:fixed;top:-20px;width:13px;height:9px;border-radius:70% 0 70% 0;pointer-events:none;z-index:1;
+    background:linear-gradient(135deg,#ffd1e6,var(--pink));opacity:.75;animation:fall linear forwards}
+  @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
+  .fade{animation:fadeup .6s ease both}
+  @keyframes fadeup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  @media (max-width:680px){
+    .podium{grid-template-columns:1fr;gap:46px;margin-top:50px}
+    .pod.p1{order:-1}
+    .pod,.pod.p1{padding:50px 12px 16px}
+    .pod .av{width:70px;height:70px} .pod.p1 .av{width:84px;height:84px}
+    .row{grid-template-columns:34px 40px 1fr auto;gap:10px;padding:9px 10px}
+    .row .av{width:40px;height:40px}
+    .lvpill{padding:3px 10px 3px 4px} .lvpill svg{width:22px;height:22px}
+    .lvpill span{font-size:13px} .lvpill b{font-size:17px}
+    .hero{margin-top:30px}
+  }
+</style>
+</head>
+<body>
+<svg class="vines l" viewBox="0 0 90 900" preserveAspectRatio="none" id="vineL"></svg>
+<svg class="vines r" viewBox="0 0 90 900" preserveAspectRatio="none" id="vineR"></svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><svg viewBox="0 0 40 40" id="brandFlower"></svg>Jobbo's Garden</div>
+    <div class="right">
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Checking…</span></div>
+      <a class="btn" id="twitchBtn" href="https://twitch.tv/jobbo" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.3 3 3 6.4v13.1h4.5V22h2.5l2.5-2.5h3.7l5-5V3H4.3zm15.2 10.7-2.8 2.8h-4.5l-2.5 2.5v-2.5H6V4.7h13.5v9zM17 7.5h-1.7v5H17v-5zm-4.6 0h-1.7v5h1.7v-5z"/></svg>
+        Watch on Twitch</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Garden Gamer <span>Levels</span></h1>
+    <div class="sub" id="sub">Loading the garden…</div>
+    <svg class="vine-rule" viewBox="0 0 560 30" id="rule"></svg>
+  </section>
+
+  <section class="podium" id="podium"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><svg viewBox="0 0 40 40" id="h2Flower"></svg>Every Gardener</h2>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#eaf6ff" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" placeholder="Find your name…" autocomplete="off">
+      </label>
+    </div>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section class="panel guide">
+    <h2><svg viewBox="0 0 40 40" id="h2Sprout"></svg>How to Grow</h2>
+    <p class="intro">Earn loyalty points by hanging out on stream, then redeem the <b>Level Up</b> channel point reward to grow to the next level.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <footer>Updates live while Jobbo is streaming · <a href="https://twitch.tv/jobbo" target="_blank" rel="noopener">twitch.tv/jobbo</a></footer>
+</div>
+
+<div id="gate">
+  <div class="gate-card">
+    <svg viewBox="0 0 300 230" id="gateArt"></svg>
+    <h2>The garden is resting 🌙</h2>
+    <p>The Garden Gamer leaderboard opens up whenever Jobbo goes live. Come hang out and grow with us!</p>
+    <a class="btn" href="https://twitch.tv/jobbo" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.3 3 3 6.4v13.1h4.5V22h2.5l2.5-2.5h3.7l5-5V3H4.3zm15.2 10.7-2.8 2.8h-4.5l-2.5 2.5v-2.5H6V4.7h13.5v9zM17 7.5h-1.7v5H17v-5zm-4.6 0h-1.7v5h1.7v-5z"/></svg>
+      Follow on Twitch</a>
+    <div class="tiny" id="gateNote"></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- settings ---------------- */
+const P = new URLSearchParams(location.search);
+const DEMO = P.has('demo'), DEMO_OFFLINE = P.has('offline');
+const POLL_MS = 90 * 1000;            // how often viewers' pages check for updates
+const STALE_MS = 20 * 60 * 1000;      // no update for 20 min = treat as offline
+let OWNER = P.get('user') || '', REPO = P.get('repo') || '';
+if (!OWNER && location.hostname.endsWith('.github.io')) {
+  OWNER = location.hostname.split('.')[0];
+  REPO = REPO || location.pathname.split('/').filter(Boolean)[0] || (OWNER + '.github.io');
+}
+const DATA_URL = `https://api.github.com/repos/${OWNER}/${REPO}/contents/data.json?ref=data`;
+
+/* ---------------- art ---------------- */
+const $ = id => document.getElementById(id);
+function bloom(petal, center, n, r){
+  let s = '';
+  for (let i = 0; i < n; i++)
+    s += `<ellipse cx="20" cy="${20 - r}" rx="${r*0.55}" ry="${r}" fill="${petal}" transform="rotate(${i*360/n} 20 20)"/>`;
+  return `<path d="M20 26 Q19 34 20 42" stroke="#2f8f57" stroke-width="2.5" fill="none"/>`+
+    `<ellipse cx="25" cy="36" rx="5" ry="2.4" fill="#5fd38a" transform="rotate(-30 25 36)"/>`+
+    s+`<circle cx="20" cy="20" r="${r*0.6}" fill="${center}"/><circle cx="18" cy="18" r="${r*0.2}" fill="#fff" opacity=".6"/>`;
+}
+function bud(color){
+  return `<path d="M20 24 Q21 33 20 42" stroke="#2f8f57" stroke-width="2.5" fill="none"/>`+
+    `<ellipse cx="15" cy="33" rx="5" ry="2.4" fill="#5fd38a" transform="rotate(30 15 33)"/>`+
+    `<path d="M20 10 C27 14 26 24 20 26 C14 24 13 14 20 10Z" fill="${color}"/>`+
+    `<path d="M14 22 Q20 30 26 22 Q22 26 20 26 Q18 26 14 22Z" fill="#5fd38a"/>`;
+}
+function sprout(){
+  return `<path d="M20 22 Q20 32 20 42" stroke="#2f8f57" stroke-width="2.5" fill="none"/>`+
+    `<path d="M20 24 C12 24 9 16 10 13 C16 13 20 18 20 24Z" fill="#5fd38a"/>`+
+    `<path d="M20 22 C27 21 31 14 30 11 C24 11 20 16 20 22Z" fill="#7be3a0"/>`;
+}
+// the flower grows with the level
+function plant(level){
+  if (level >= 11) return bloom('#ffd166', '#ff9f1c', 10, 9);
+  if (level >= 9)  return bloom('#c79bff', '#ffd166', 9, 8.5);
+  if (level >= 7)  return bloom('#ffab76', '#ffe08a', 8, 8.5);
+  if (level >= 5)  return bloom('#ff7eb6', '#ffd166', 7, 8);
+  if (level >= 3)  return bud(level === 3 ? '#7ec8ff' : '#ff7eb6');
+  return sprout();
+}
+function podiumFlower(place){
+  return place === 1 ? bloom('#ffd166', '#ff9f1c', 10, 9.5)
+       : place === 2 ? bloom('#ff7eb6', '#ffd166', 8, 9)
+       : bloom('#ffab76', '#ffe08a', 7, 8.5);
+}
+$('brandFlower').innerHTML = bloom('#ff7eb6', '#ffd166', 8, 8);
+$('h2Flower').innerHTML = bloom('#ffd166', '#ff9f1c', 8, 8);
+$('h2Sprout').innerHTML = sprout();
+
+function vinePath(w, h, waves, amp){
+  let d = `M 0 ${h/2}`; const step = w / waves;
+  for (let i = 0; i < waves; i++){ const x = step*(i+1); d += ` Q ${x-step/2} ${i%2 ? h/2+amp : h/2-amp} ${x} ${h/2}`; }
+  return d;
+}
+function leafy(svg, d, n, horizontal){
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#2f8f57" stroke-width="3" stroke-linecap="round"/>`;
+  const path = svg.querySelector('path'), len = path.getTotalLength(); let out = '';
+  for (let i = 1; i < n; i++){
+    const t = i/n*len, p = path.getPointAtLength(t), q = path.getPointAtLength(Math.min(len, t+1));
+    const a = Math.atan2(q.y-p.y, q.x-p.x)*180/Math.PI + (i%2 ? -55 : 55);
+    out += i % 6 === 0
+      ? `<circle cx="${p.x}" cy="${p.y}" r="4" fill="${i%12===0 ? '#ffd166' : '#ff7eb6'}"/>`
+      : `<ellipse cx="${p.x+6}" cy="${p.y}" rx="7" ry="3" fill="${i%3 ? '#5fd38a' : '#7be3a0'}" transform="rotate(${a} ${p.x} ${p.y})"/>`;
+  }
+  svg.insertAdjacentHTML('beforeend', out);
+}
+leafy($('rule'), vinePath(560, 30, 10, 9), 26);
+// side vines (vertical)
+for (const id of ['vineL','vineR']){
+  const svg = $(id); let d = 'M 30 0'; const steps = 12, h = 900;
+  for (let i = 0; i < steps; i++){ const y = h/steps*(i+1); d += ` Q ${i%2 ? 10 : 55} ${y - h/steps/2} 30 ${y}`; }
+  leafy(svg, d, 40);
+}
+$('gateArt').innerHTML = `
+  <defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fe3ff" stop-opacity=".35"/><stop offset="1" stop-color="#3fe3ff" stop-opacity="0"/></linearGradient></defs>
+  <circle cx="232" cy="46" r="20" fill="#eaf6ff" opacity=".9"/><circle cx="242" cy="40" r="18" fill="#060b14"/>
+  <circle cx="60" cy="30" r="1.6" fill="#fff"/><circle cx="95" cy="55" r="1.2" fill="#fff"/><circle cx="200" cy="90" r="1.3" fill="#fff"/><circle cx="270" cy="100" r="1" fill="#fff"/>
+  <path d="M40 210 Q150 190 260 210" stroke="#2f8f57" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M70 210 V110 A80 80 0 0 1 230 110 V210" fill="url(#gm)" stroke="#3fe3ff" stroke-width="4" stroke-opacity=".7"/>
+  <g stroke="#8fb3c9" stroke-width="3.5" fill="none" stroke-linecap="round">
+    <path d="M78 206 V118 A72 72 0 0 1 148 50 V206"/><path d="M152 50 A72 72 0 0 1 222 118 V206"/>
+    <path d="M97 206 V100"/><path d="M116 206 V72"/><path d="M134 206 V58"/>
+    <path d="M166 206 V58"/><path d="M184 206 V72"/><path d="M203 206 V100"/>
+    <path d="M78 150 H148"/><path d="M152 150 H222"/>
+  </g>
+  <rect x="140" y="138" width="20" height="24" rx="4" fill="#ffd166"/><path d="M144 138 v-6 a6 6 0 0 1 12 0 v6" stroke="#ffd166" stroke-width="3" fill="none"/>
+  <path d="M70 200 C60 170 85 150 72 120 C64 100 80 80 96 70" stroke="#5fd38a" stroke-width="3" fill="none"/>
+  <path d="M230 200 C242 170 216 150 228 120 C236 100 220 80 204 70" stroke="#5fd38a" stroke-width="3" fill="none"/>
+  <g fill="#5fd38a"><ellipse cx="66" cy="172" rx="8" ry="3.5" transform="rotate(-40 66 172)"/><ellipse cx="80" cy="132" rx="8" ry="3.5" transform="rotate(30 80 132)"/>
+  <ellipse cx="236" cy="172" rx="8" ry="3.5" transform="rotate(40 236 172)"/><ellipse cx="222" cy="132" rx="8" ry="3.5" transform="rotate(-30 222 132)"/></g>
+  <g transform="translate(86 60) scale(.7)">${bud('#ff7eb6')}</g><g transform="translate(186 60) scale(.7)">${bud('#c79bff')}</g>`;
+
+/* ---------------- render ---------------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const avatar = (p, cls='') => p.avatar
+  ? `<div class="av ${cls}" style="background-image:url('${esc(p.avatar)}')"></div>`
+  : `<div class="av ${cls}">${esc((p.name||'?')[0].toUpperCase())}</div>`;
+let data = null, lastSig = '';
+
+function ago(ms){
+  const m = Math.round((Date.now() - ms) / 60000);
+  return m < 1 ? 'just now' : m === 1 ? '1 min ago' : m < 60 ? `${m} min ago` : `${Math.round(m/60)} hr ago`;
+}
+
+function render(){
+  const live = data && data.live && (Date.now() - (data.updated || 0) < STALE_MS);
+  $('status').classList.toggle('live', !!live);
+  $('statusText').textContent = live ? 'LIVE NOW' : 'OFFLINE';
+  $('gate').classList.toggle('on', !live);
+  if (!data) { $('gateNote').textContent = ''; return; }
+  if (!live){
+    $('gateNote').textContent = data.updated ? `Last open ${ago(data.updated)}` : '';
+    return;
+  }
+  const players = data.players || [];
+  $('sub').innerHTML = `<b>${players.length}</b> gardener${players.length === 1 ? '' : 's'} growing · updated ${ago(data.updated)}`;
+
+  const sig = JSON.stringify([players, data.levels]);
+  if (sig === lastSig) return; // nothing changed
+  lastSig = sig;
+
+  // podium (2 - 1 - 3)
+  let pod = '';
+  for (const place of [2, 1, 3]){
+    const p = players[place - 1];
+    pod += p
+      ? `<div class="pod p${place} fade"><div class="crown"><svg viewBox="0 0 40 44">${podiumFlower(place)}</svg></div>
+          <div class="place">#${place}</div>${avatar(p)}
+          <div class="nm">${esc(p.name)}</div><div class="lv">LVL <b>${esc(p.level)}</b></div><div class="tt">${esc(p.title)}</div></div>`
+      : `<div class="pod p${place} empty"><div class="crown"><svg viewBox="0 0 40 44">${sprout()}</svg></div>
+          <div class="place">#${place}</div><div class="av">🌱</div><div class="nm">Open plot</div><div class="tt">Could be you!</div></div>`;
+  }
+  $('podium').innerHTML = pod;
+  renderRows();
+
+  // level guide
+  $('levels').innerHTML = (data.levels || []).map(l => `
+    <div class="lvl-card ${l.level >= 9 ? 'top-tier' : ''}">
+      <div class="top"><svg viewBox="0 0 40 44">${plant(l.level)}</svg>
+        <div><div class="n">LEVEL ${l.level}</div><div class="t">${esc(l.title)}</div><div class="c">${Number(l.cost).toLocaleString()} pts</div></div></div>
+      <ul>${(l.perks || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+function renderRows(){
+  const players = (data && data.players) || [];
+  const q = $('q').value.trim().toLowerCase();
+  const shown = players.filter(p => !q || String(p.name).toLowerCase().includes(q));
+  $('rows').innerHTML = shown.length
+    ? shown.map(p => `
+      <div class="row ${p.rank <= 3 ? 'p' + p.rank : ''}">
+        <div class="rk">#${p.rank}</div>${avatar(p)}
+        <div class="who"><div class="nm">${esc(p.name)}</div><div class="tt">${esc(p.title)}</div></div>
+        <div class="lvpill"><svg viewBox="0 0 40 44">${plant(p.level)}</svg><span>LVL <b>${esc(p.level)}</b></span></div>
+      </div>`).join('')
+    : `<div class="empty-msg">${q ? 'No gardener by that name yet 🌱' : 'Nobody has leveled up yet. Be the first seedling! 🌱'}</div>`;
+}
+$('q').addEventListener('input', renderRows);
+
+/* ---------------- data ---------------- */
+async function load(){
+  if (DEMO){ data = demoData(); render(); return; }
+  if (!OWNER){ $('sub').textContent = 'Setup needed: open this page from GitHub Pages.'; return; }
+  try{
+    const r = await fetch(DATA_URL, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+    if (r.ok){ data = await r.json(); }
+  } catch(e){ /* keep last data */ }
+  render();
+}
+
+function demoData(){
+  const L = [["Seedling",1000,["Tangia Ticket (1 hr, 20% off)","Live Shoutout"]],["Sprout",2000,["Raffle Bypass Ticket","Custom Command"]],
+    ["Sapling",3000,["Playlist Takeover (2 hrs)","Force Change Jobbo's Destiny Fashion"]],["Budding Bloom",4000,["Tangia Firesale Ticket (1 day, 40% off)","Flower Bomb (50 points to everyone)","Add/Subtract Time from Stream"]],
+    ["Vibrant Vine",6000,["Play Game of Choice on Stream (2 hrs)","Add Custom Green Screen Scene"]],["Thorned Protector",8000,["Give Jobbo a Custom D2 Challenge","Custom Discord Role","Name on Guitar"]],
+    ["Redwood Sentinel",10000,["Flower Bomb (250 points to everyone)","Day Playlist Takeover","Tangia Ticket (60% off)"]],["Garden Guardian",14000,["Pick Jobbo's Wardrobe for a Day","Custom Sound Intro"]],
+    ["Rooted Legend",18000,["Give Jobbo a Custom Workout (on stream)","Movie Discord Night"]],["Bloom Master",24000,["Private Game Night (game of choice)","Custom Merch Added to Store"]],
+    ["Garden Gamer God",31000,["VIP","Top Shelf Item","Custom Twitch Emote"]]];
+  const names = [["ReconWarrior26",9],["RossiBull",8],["AEquitasGames",7],["bodark001",6],["james_nimo",5],["mjball___",5],["BlangoRoss",4],
+    ["Bikermac",3],["philsonn375",3],["Chaos_Destroyer_of_Worlds",2],["LuckBot9",2],["CausticGrim777",1],["daapurp",1],["GardenGnome",1]];
+  return { live: !DEMO_OFFLINE, updated: Date.now() - 120000,
+    levels: L.map((l, i) => ({ level: i + 1, title: l[0], cost: l[1], perks: l[2] })),
+    players: names.map((n, i) => ({ rank: i + 1, name: n[0], level: n[1], title: L[n[1] - 1][0], avatar: '' })) };
+}
+
+/* ---------------- petals ---------------- */
+function petal(){
+  if (document.hidden || $('gate').classList.contains('on')) return;
+  const el = document.createElement('div');
+  el.className = 'petal';
+  el.style.left = Math.random() * 100 + 'vw';
+  el.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px');
+  el.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+  el.style.animationDuration = (9 + Math.random() * 8) + 's';
+  if (Math.random() < .3) el.style.background = 'linear-gradient(135deg,#fff3c4,#ffd166)';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 18000);
+}
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(petal, 1400);
+
+load();
+setInterval(load, POLL_MS);
+setInterval(() => { if (data) render(); }, 30000); // keep "updated x min ago" fresh
+</script>
+</body>
+</html>
