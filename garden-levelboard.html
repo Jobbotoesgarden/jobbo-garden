@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jobbo's Garden - Level Leaderboard</title>
+<!--
+  OBS Browser Source: Local file = this file, Width 1920, Height 1080.
+  Options (add to the end of the URL as ?every=600&show=20 etc.):
+    host   Streamer.bot WebSocket host     (default 127.0.0.1)
+    port   Streamer.bot WebSocket port     (default 8080)
+    every  seconds between rotations       (default 600 = 10 min)
+    show   seconds on screen               (default 20)
+    action Streamer.bot action to run      (default "Leaderboard Refresh")
+    demo   show fake data to test the look (?demo)
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/700.css">
+<style>
+  :root{
+    --glow:#3fe3ff; --glow2:#2a8cff;
+    --leaf:#5fd38a; --leaf-dark:#2f8f57;
+    --gold:#ffd166; --pink:#ff7eb6; --peach:#ffab76;
+    --panel:rgba(8,13,22,.86); --card:rgba(20,30,44,.78);
+    --text:#eaf6ff; --muted:#8fb3c9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;
+    font-family:"Fredoka","Segoe UI",system-ui,sans-serif;color:var(--text)}
+
+  /* ---------- BAR ---------- */
+  #stage{position:absolute;left:40px;right:40px;bottom:28px;height:232px;
+    transform:translateY(130%);transition:transform .9s cubic-bezier(.2,.9,.25,1.15)}
+  #stage.show{transform:translateY(0)}
+  #bar{position:absolute;inset:34px 0 0 0;border-radius:22px;background:var(--panel);
+    border:2px solid rgba(63,227,255,.55);
+    box-shadow:0 0 18px rgba(63,227,255,.45),0 0 60px rgba(42,140,255,.25),inset 0 0 30px rgba(63,227,255,.08);
+    display:flex;align-items:center;padding:0 18px 0 0;overflow:visible}
+  #bar::after{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
+    background:radial-gradient(ellipse at 15% 120%,rgba(95,211,138,.18),transparent 55%),
+               radial-gradient(ellipse at 90% -20%,rgba(63,227,255,.12),transparent 50%)}
+
+  /* title block */
+  #title{width:230px;height:100%;flex:none;display:flex;flex-direction:column;justify-content:center;
+    padding-left:28px;position:relative;z-index:2}
+  #title .small{font-family:"Rajdhani",sans-serif;font-size:18px;letter-spacing:4px;color:var(--leaf);text-transform:uppercase}
+  #title .big{font-size:40px;line-height:1;margin-top:4px;
+    background:linear-gradient(180deg,#fff,#bff3ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 8px rgba(63,227,255,.55))}
+  #title .sub{font-family:"Rajdhani",sans-serif;font-size:20px;color:var(--muted);margin-top:6px;letter-spacing:1px}
+  #title svg{position:absolute;left:168px;top:10px;width:54px;height:54px;opacity:.9}
+
+  /* cards */
+  #cards{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px;height:100%;padding:22px 0 18px;position:relative;z-index:2}
+  .card{position:relative;background:var(--card);border-radius:16px;border:1px solid rgba(143,179,201,.18);
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 6px 8px;
+    transform-origin:50% 100%;transform:scaleY(0) translateY(20px);opacity:0}
+  #stage.show .card{animation:grow .7s cubic-bezier(.2,1.4,.4,1) forwards}
+  @keyframes grow{60%{opacity:1}to{transform:none;opacity:1}}
+  .card.t1{border-color:rgba(255,209,102,.7);box-shadow:0 0 16px rgba(255,209,102,.35)}
+  .card.t2{border-color:rgba(255,126,182,.55)}
+  .card.t3{border-color:rgba(255,171,118,.55)}
+
+  .flower{position:absolute;top:-38px;left:50%;transform:translateX(-50%);width:48px;height:48px;
+    filter:drop-shadow(0 0 6px rgba(0,0,0,.6))}
+  .flower svg{width:100%;height:100%;overflow:visible}
+  .t1 .flower svg{animation:sway 3.2s ease-in-out infinite}
+  .t2 .flower svg,.t3 .flower svg{animation:sway 3.8s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+
+  .rank{position:absolute;top:8px;left:10px;font-family:"Rajdhani",sans-serif;font-size:20px;color:var(--muted)}
+  .t1 .rank{color:var(--gold)} .t2 .rank{color:var(--pink)} .t3 .rank{color:var(--peach)}
+
+  .avatar{width:52px;height:52px;border-radius:50%;flex:none;position:relative;margin-bottom:4px;
+    border:3px solid var(--leaf);box-shadow:0 0 10px rgba(95,211,138,.5);
+    background:#1b2a3a center/cover no-repeat;display:flex;align-items:center;justify-content:center;
+    font-size:24px;color:var(--leaf)}
+  .t1 .avatar{border-color:var(--gold);box-shadow:0 0 14px rgba(255,209,102,.7)}
+  .t2 .avatar{border-color:var(--pink)} .t3 .avatar{border-color:var(--peach)}
+
+  .name{font-size:17px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .lvl{font-family:"Rajdhani",sans-serif;font-size:22px;letter-spacing:1px;color:var(--glow);
+    text-shadow:0 0 8px rgba(63,227,255,.6);margin-top:2px}
+  .lvl b{font-size:28px;color:#fff}
+  .ttl{font-size:12px;letter-spacing:.5px;color:var(--leaf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:-2px}
+  .t1 .ttl{color:var(--gold)}
+
+  .card.empty{opacity:.35!important;border-style:dashed}
+  .card.empty .name{color:var(--muted)}
+
+  /* highlight (level-up) */
+  .card.hl{border:2px solid var(--gold);animation:grow .7s cubic-bezier(.2,1.4,.4,1) forwards,pulse 1.2s ease-in-out .7s infinite!important}
+  @keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(255,209,102,.5)}50%{box-shadow:0 0 34px rgba(255,209,102,1),0 0 60px rgba(255,126,182,.6)}}
+  .card.hl .tag{position:absolute;top:6px;right:6px;background:linear-gradient(90deg,var(--gold),var(--pink));
+    color:#2a1530;font-family:"Rajdhani",sans-serif;font-size:13px;letter-spacing:1px;padding:1px 7px;border-radius:999px;
+    transform:rotate(4deg);box-shadow:0 0 12px rgba(255,209,102,.8)}
+
+  /* level-up banner */
+  #banner{position:absolute;left:50%;top:-58px;transform:translate(-50%,20px) scale(.9);opacity:0;
+    display:flex;align-items:center;gap:14px;padding:8px 26px 8px 8px;border-radius:999px;
+    background:linear-gradient(90deg,rgba(255,209,102,.95),rgba(255,126,182,.95));color:#2a1530;
+    font-size:28px;white-space:nowrap;box-shadow:0 0 30px rgba(255,209,102,.7);transition:all .6s cubic-bezier(.2,1.4,.4,1);z-index:5}
+  #banner.on{opacity:1;transform:translate(-50%,0) scale(1)}
+  #banner .avatar{width:52px;height:52px;margin:0;border-color:#fff}
+  #banner b{font-family:"Rajdhani",sans-serif;font-size:32px}
+
+  /* vine across top edge */
+  #vine{position:absolute;left:0;top:14px;width:100%;height:46px;overflow:visible;z-index:3;pointer-events:none}
+  #vine path.stem{fill:none;stroke:var(--leaf-dark);stroke-width:4;stroke-linecap:round;
+    stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+  #stage.show #vine path.stem{transition:stroke-dashoffset 2.2s ease-out .3s;stroke-dashoffset:0}
+  #vine .leaf{transform-box:fill-box;transform-origin:0% 50%;transform:scale(0);transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+  #stage.show #vine .leaf{transform:scale(1)}
+
+  /* petals */
+  .petal{position:absolute;top:-20px;width:14px;height:10px;border-radius:70% 0 70% 0;opacity:.9;z-index:4;
+    background:linear-gradient(135deg,#ffd1e6,var(--pink));animation:fall linear forwards;pointer-events:none}
+  @keyframes fall{to{transform:translate(var(--dx),300px) rotate(var(--rot));opacity:0}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="banner"></div>
+  <svg id="vine"></svg>
+  <div id="bar">
+    <div id="title">
+      <div class="small">Jobbo's Garden</div>
+      <div class="big">Top 10</div>
+      <div class="sub">LEVEL LEADERBOARD</div>
+      <svg viewBox="0 0 40 40" id="titleFlower"></svg>
+    </div>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<script>
+const P = new URLSearchParams(location.search);
+const HOST = P.get('host') || '127.0.0.1';
+const PORT = P.get('port') || '8080';
+const EVERY = (parseFloat(P.get('every')) || 600) * 1000;
+const SHOW  = (parseFloat(P.get('show'))  || 20)  * 1000;
+const ACTION = P.get('action') || 'Leaderboard Refresh';
+const DEMO = P.has('demo') || window.FORCE_DEMO === true;
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+let ws, wantShow = false, hideTimer = null, lastData = null;
+
+/* ---------- flower art ---------- */
+function bloom(petal, center, n, r){
+  let s = '';
+  for (let i = 0; i < n; i++)
+    s += `<ellipse cx="20" cy="${20 - r}" rx="${r*0.55}" ry="${r}" fill="${petal}" opacity=".95" transform="rotate(${i*360/n} 20 20)"/>`;
+  return `<path d="M20 26 Q19 34 20 42" stroke="#2f8f57" stroke-width="2.5" fill="none"/>`+
+         `<ellipse cx="25" cy="36" rx="5" ry="2.4" fill="#5fd38a" transform="rotate(-30 25 36)"/>`+
+         s + `<circle cx="20" cy="20" r="${r*0.6}" fill="${center}"/>`+
+         `<circle cx="18" cy="18" r="${r*0.2}" fill="#fff" opacity=".6"/>`;
+}
+function bud(color){
+  return `<path d="M20 24 Q21 33 20 42" stroke="#2f8f57" stroke-width="2.5" fill="none"/>`+
+         `<ellipse cx="15" cy="33" rx="5" ry="2.4" fill="#5fd38a" transform="rotate(30 15 33)"/>`+
+         `<path d="M20 10 C27 14 26 24 20 26 C14 24 13 14 20 10Z" fill="${color}"/>`+
+         `<path d="M14 22 Q20 30 26 22 Q22 26 20 26 Q18 26 14 22Z" fill="#5fd38a"/>`;
+}
+function sprout(){
+  return `<path d="M20 22 Q20 32 20 42" stroke="#2f8f57" stroke-width="2.5" fill="none"/>`+
+         `<path d="M20 24 C12 24 9 16 10 13 C16 13 20 18 20 24Z" fill="#5fd38a"/>`+
+         `<path d="M20 22 C27 21 31 14 30 11 C24 11 20 16 20 22Z" fill="#7be3a0"/>`;
+}
+function flowerFor(rank){
+  if (rank === 1) return bloom('#ffd166', '#ff9f1c', 10, 9);
+  if (rank === 2) return bloom('#ff7eb6', '#ffd166', 8, 8.5);
+  if (rank === 3) return bloom('#ffab76', '#ffe08a', 7, 8);
+  if (rank <= 6)  return bud(['#c77dff','#ff7eb6','#7ec8ff'][rank % 3]);
+  return sprout();
+}
+$('titleFlower').innerHTML = bloom('#ff7eb6', '#ffd166', 8, 8);
+
+/* ---------- vine ---------- */
+function buildVine(){
+  const svg = $('vine'), w = svg.clientWidth || 1840, h = 46;
+  let d = `M 8 ${h/2}`;
+  const waves = 14, step = (w - 16) / waves;
+  for (let i = 0; i < waves; i++){
+    const x = 8 + step * (i + 1), cy = i % 2 ? h - 6 : 6;
+    d += ` Q ${x - step/2} ${cy} ${x} ${h/2}`;
+  }
+  svg.innerHTML = `<path class="stem" d="${d}"/>`;
+  const path = svg.querySelector('path');
+  const len = path.getTotalLength();
+  path.style.setProperty('--len', len);
+  let leaves = '';
+  const n = 34;
+  for (let i = 1; i < n; i++){
+    const t = (i / n) * len, p = path.getPointAtLength(t), p2 = path.getPointAtLength(Math.min(len, t + 1));
+    const ang = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI + (i % 2 ? -55 : 55);
+    const delay = 0.3 + (t / len) * 2.2;
+    const col = i % 7 === 0 ? '#ff7eb6' : (i % 3 ? '#5fd38a' : '#7be3a0');
+    if (i % 7 === 0)
+      leaves += `<circle class="leaf" cx="${p.x}" cy="${p.y}" r="5" fill="${col}" style="transition-delay:${delay}s"/>`;
+    else
+      leaves += `<ellipse class="leaf" cx="${p.x + 7}" cy="${p.y}" rx="8" ry="3.6" fill="${col}"
+                  transform="rotate(${ang} ${p.x} ${p.y})" style="transition-delay:${delay}s"/>`;
+  }
+  svg.insertAdjacentHTML('beforeend', leaves);
+}
+
+/* ---------- petals ---------- */
+function petals(count){
+  const bar = $('bar');
+  for (let i = 0; i < count; i++){
+    setTimeout(() => {
+      if (!stage.classList.contains('show')) return;
+      const el = document.createElement('div');
+      el.className = 'petal';
+      el.style.left = (Math.random() * 100) + '%';
+      el.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+      el.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+      el.style.animationDuration = (4 + Math.random() * 4) + 's';
+      if (Math.random() < .3) el.style.background = 'linear-gradient(135deg,#fff3c4,#ffd166)';
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 9000);
+    }, Math.random() * (SHOW - 4000));
+  }
+}
+
+/* ---------- render ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function avatarHTML(e){
+  return e.avatar
+    ? `<div class="avatar" style="background-image:url('${esc(e.avatar)}')"></div>`
+    : `<div class="avatar">${esc((e.name || '?')[0].toUpperCase())}</div>`;
+}
+function render(data){
+  const entries = (data.entries || []).slice(0, 10);
+  const hl = data.highlight ? String(data.highlight.login || '').toLowerCase() : null;
+  let html = '';
+  for (let i = 0; i < 10; i++){
+    const e = entries[i], rank = i + 1, delay = (0.15 + i * 0.09).toFixed(2);
+    const tier = rank <= 3 ? `t${rank}` : '';
+    if (!e){
+      html += `<div class="card empty" style="animation-delay:${delay}s">
+        <div class="flower"><svg viewBox="0 0 40 40">${sprout()}</svg></div>
+        <div class="rank">#${rank}</div>
+        <div class="avatar">🌱</div><div class="name">Open plot</div><div class="lvl">&nbsp;</div><div class="ttl">&nbsp;</div></div>`;
+      continue;
+    }
+    const isHl = hl && String(e.login || '').toLowerCase() === hl;
+    html += `<div class="card ${tier} ${isHl ? 'hl' : ''}" style="animation-delay:${delay}s">
+      ${isHl ? '<div class="tag">LEVEL UP!</div>' : ''}
+      <div class="flower"><svg viewBox="0 0 40 40">${flowerFor(rank)}</svg></div>
+      <div class="rank">#${rank}</div>
+      ${avatarHTML(e)}
+      <div class="name">${esc(e.name)}</div>
+      <div class="lvl">LVL <b>${esc(e.level)}</b></div>
+      <div class="ttl">${esc(e.title || '')}</div></div>`;
+  }
+  $('cards').innerHTML = html;
+
+  const b = $('banner');
+  if (data.highlight){
+    const h = data.highlight;
+    b.innerHTML = `${avatarHTML(h)}<span>🌸 <b>${esc(h.name)}</b> grew to <b>Level ${esc(h.level)}${h.title ? ' · ' + esc(h.title) : ''}</b>!</span>`;
+    setTimeout(() => b.classList.add('on'), 900);
+  } else {
+    b.classList.remove('on');
+  }
+}
+
+function show(data){
+  lastData = data;
+  clearTimeout(hideTimer);
+  const replay = () => {
+    render(data);
+    stage.classList.add('show');
+    petals(data.highlight ? 40 : 18);
+    hideTimer = setTimeout(hide, SHOW);
+  };
+  if (stage.classList.contains('show')){
+    stage.classList.remove('show');
+    $('banner').classList.remove('on');
+    setTimeout(replay, 700);
+  } else replay();
+}
+function hide(){
+  stage.classList.remove('show');
+  $('banner').classList.remove('on');
+}
+
+/* ---------- Streamer.bot connection ---------- */
+function findPayload(m){
+  for (const c of [m, m && m.data, m && m.data && m.data.data])
+    if (c && c.jobbo === 'levelboard') return c;
+  return null;
+}
+function connect(){
+  try { ws = new WebSocket(`ws://${HOST}:${PORT}/`); } catch(e){ return setTimeout(connect, 5000); }
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ request: 'Subscribe', id: 'lb-sub', events: { General: ['Custom'] } }));
+  };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+    const d = findPayload(m);
+    if (!d) return;
+    if (d.highlight){ wantShow = false; show(d); }        // level-up: always pop up
+    else if (wantShow){ wantShow = false; show(d); }       // rotation we asked for
+    else lastData = d;                                     // someone else asked; just keep it fresh
+  };
+  ws.onclose = () => setTimeout(connect, 5000);
+  ws.onerror = () => { try { ws.close(); } catch(e){} };
+}
+function rotation(){
+  if (ws && ws.readyState === 1){
+    wantShow = true;
+    ws.send(JSON.stringify({ request: 'DoAction', id: 'lb-refresh', action: { name: ACTION }, args: {} }));
+    setTimeout(() => { if (wantShow && lastData){ wantShow = false; show({ entries: lastData.entries }); } }, 4000);
+  }
+}
+
+/* ---------- demo ---------- */
+const DEMO_DATA = { entries: [
+  {rank:1,login:'reconwarrior26',name:'ReconWarrior26',level:11,title:'Garden Gamer God'},
+  {rank:2,login:'rossibull',name:'RossiBull',level:10,title:'Bloom Master'},
+  {rank:3,login:'aequitasgames',name:'AEquitasGames',level:9,title:'Rooted Legend'},
+  {rank:4,login:'bodark001',name:'bodark001',level:8,title:'Garden Guardian'},
+  {rank:5,login:'james_nimo',name:'james_nimo',level:7,title:'Redwood Sentinel'},
+  {rank:6,login:'mjball___',name:'mjball___',level:6,title:'Thorned Protector'},
+  {rank:7,login:'blangoross',name:'BlangoRoss',level:5,title:'Vibrant Vine'},
+  {rank:8,login:'bikermac',name:'Bikermac',level:4,title:'Budding Bloom'},
+  {rank:9,login:'philsonn375',name:'philsonn375',level:3,title:'Sapling'},
+  {rank:10,login:'chaos',name:'Chaos_Destroyer_of_Worlds',level:2,title:'Seedling'}
+]};
+
+window.addEventListener('load', () => {
+  buildVine();
+  if (DEMO){
+    let flip = false;
+    const run = () => {
+      flip = !flip;
+      show(flip ? { entries: DEMO_DATA.entries, highlight: { login:'aequitasgames', name:'AEquitasGames', level:9, title:'Rooted Legend' } }
+                : { entries: DEMO_DATA.entries });
+    };
+    run();
+    setInterval(run, SHOW + 4000);
+    return;
+  }
+  connect();
+  setInterval(rotation, EVERY);
+});
+</script>
+</body>
+</html>
